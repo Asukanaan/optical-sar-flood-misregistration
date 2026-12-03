@@ -16,7 +16,7 @@ Official code, SHA-256-locked split manifest, unit tests, and archived v2 blind 
   - `final_test_temporal_2026/` — Pure February–April 2026 out-of-time holdout (4 components, 4 unseen activations `EMSR866`, `EMSR868`, `EMSR870`, `EMSR871`, 7 snapshots, 16 tiles).
 - `scripts/` — Training, blind evaluation, statistical reconciliation, manifest construction, and vector figure generation:
   - `run_v2_final_stats.py` — Pure-CPU script that verifies all CSV hierarchy reconciliation invariants (max absolute diff `< 3 × 10^-14`), checks zero paired shift change for pure-SAR controls (`M0`, `M5`), and reproduces all Tables 1–5 paired 50,000-draw cluster-bootstrap CIs, exact conditional Wilcoxon $p$-values, and Holm-adjusted $q$-values.
-  - `generate_jars_figures.py` — Regenerates manuscript vector figures directly from included CSVs (Figures 1, 2, 3, and 5). Replaying Figure 4 (`EMSR479-2-124`) additionally requires the trained `M1` seed-42 checkpoint, `results/full_benchmark/normalizer_s2_s1post.json`, and the source `EMSR479-2-124` GeoTIFF rasters (skipped gracefully when absent).
+  - `generate_jars_figures.py` — Regenerates manuscript vector figures directly from repository code and archived CSVs (Figures 1, 2, 3, 4, and 6). Replaying Figure 5 (`EMSR479-2-124`) additionally requires the trained `M1` seed-42 checkpoint, `results/full_benchmark/normalizer_s2_s1post.json`, and the source `EMSR479-2-124` GeoTIFF rasters (skipped gracefully when absent).
   - `run_colab_account1_benchmark.py` & `run_colab_account2_stress_transfer.py` — Multi-seed training and blind stress-test / external-transfer evaluation drivers.
   - `build_clean_manifest.py` & `fetch_metadata_and_subset.py` — Manifest construction and byte-range SHA-256-verified `GEOID-Flood` v1.1 metadata/tile downloader (pilot download mode in `fetch_metadata_and_subset.py` is retained for historical provenance only; always pass `--metadata-only` when rebuilding the frozen manifest).
 - `tests/` — 24 pure-CPU regression tests validating zero split leakage, 8-connected boundary-$F_1$ nodata guards, sub-millimeter 60 m / 30 m distance tolerances, pure-2026 temporal filtering, `Sen1Floods11` common-valid support and WGS84 ellipsoidal areas, and phase-correlation edge cases. In a clean environment without local imagery fixtures, **23 pass and 1 fixture-dependent test is skipped**.
@@ -38,7 +38,7 @@ pytest -v
 # 2. Verify all CSV reconciliation invariants (< 3e-14) and recompute Tables 1-5 statistics
 python scripts/run_v2_final_stats.py
 
-# 3. Regenerate manuscript vector figures (Figures 1, 2, 3, and 5 from archived CSVs)
+# 3. Regenerate manuscript vector figures (Figures 1, 2, 3, 4, and 6 from code + archived CSVs)
 python scripts/generate_jars_figures.py
 ```
 

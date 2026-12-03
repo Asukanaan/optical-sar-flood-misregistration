@@ -1,11 +1,12 @@
-"""Generate all five submission-ready SPIE JARS vector figures from clean v2 blind artifacts.
+"""Generate all six submission-ready SPIE JARS vector figures from clean v2 blind artifacts.
 
-Reads only clean v2 outputs under:
-  results/full_benchmark/paper_artifacts/final_test_spatial/
-  results/full_benchmark/paper_artifacts/final_test_temporal_2026/
-  results/full_benchmark/v2_final_stats.json
-plus the blind spatial case-study tile EMSR479-2-124 and full-benchmark M1 seed-42 checkpoint
-(skipped gracefully when local imagery or checkpoint is absent).
+Outputs:
+  fig1_mechanism_pipeline          — Pure-vector shoreline mechanism & fixed-weight pipeline schematic
+  fig2_component_contrasts         — 20-component x 10-condition heatmap & paired 95% CIs
+  fig3_shoreline_enrichment        — 7-band FP rate profile & cross-model <=60 m enrichment
+  fig4_snapshot_cancellation       — 44-acquisition error decomposition & sign-reversal quadrant
+  fig5_emsr479_blind_spatial_map   — Blind spatial case study EMSR479-2-124 (requires ckpt + tile)
+  fig6_temporal_and_sen1_transfer  — Pure-2026 temporal holdout & external Sen1Floods11 transfer
 
 Outputs vector PDFs (TrueType embedded fonts, pdf.fonttype=42) and high-DPI PNG QA previews to:
   paper/figures/
@@ -107,8 +108,232 @@ def _format_s1_short_date(snapshot_id: str) -> str:
     return snapshot_id
 
 
-def make_fig1_component_contrasts(sp_snap: pd.DataFrame) -> None:
-    """Fig 1: Pure-vector 20-component x 10-condition heatmap of 6-vs-0 px Perm-FP change + paired 95% CI."""
+def _rbox(
+    ax: plt.Axes,
+    x: float,
+    y: float,
+    w: float,
+    h: float,
+    fc: str,
+    ec: str,
+    lw: float = 1.0,
+    ls: str = "-",
+    pad: float = 0.08,
+    zorder: int = 2,
+) -> None:
+    box = mpatches.FancyBboxPatch(
+        (x + pad, y + pad),
+        w - 2 * pad,
+        h - 2 * pad,
+        boxstyle=f"round,pad={pad},rounding_size=0.16",
+        facecolor=fc,
+        edgecolor=ec,
+        linewidth=lw,
+        linestyle=ls,
+        zorder=zorder,
+    )
+    ax.add_patch(box)
+
+
+def make_fig1_mechanism_pipeline() -> None:
+    """Fig 1: Pure-vector 2-row full-width overview of shoreline misregistration mechanism and M1 pipeline."""
+    fig, (ax1, ax2) = plt.subplots(
+        2,
+        1,
+        figsize=(9.4, 6.65),
+        gridspec_kw={"height_ratios": [1.06, 1.04], "hspace": 0.16},
+    )
+    ax1.set_xlim(0.0, 12.0)
+    ax1.set_ylim(0.0, 6.1)
+    ax1.axis("off")
+
+    ax2.set_xlim(0.0, 12.0)
+    ax2.set_ylim(0.0, 5.5)
+    ax2.axis("off")
+
+    # ==================================================================
+    # Panel a (top): Shoreline misregistration & area-cancellation
+    # ==================================================================
+    ax1.set_title("a   Shoreline misregistration & area-cancellation mechanism", loc="left", pad=5, fontsize=10.8)
+
+    # Vertical dashed reference permanent-water boundaries (x=1.80 and x=4.95)
+    for xv in (1.80, 4.95):
+        ax1.plot([xv, xv], [0.22, 5.45], color="#555555", linestyle="--", linewidth=0.95, zorder=1)
+
+    # Strip 1 (y = 4.45 .. 5.42): Post-event Sentinel-1 (fixed reference grid)
+    ax1.text(0.05, 5.58, "Post-event Sentinel-1 (fixed reference grid)", fontsize=8.8, fontweight="bold", color="#222222")
+    s1_segs = [
+        (0.05, 1.75, "#EDEAE4", "#8C857B", "Dry land\n(high σ⁰)", "#333333", "normal"),
+        (1.80, 3.15, "#4C78A8", "#2B5C8F", "Permanent water\n(low σ⁰, ref. y = 1)", "white", "bold"),
+        (4.95, 1.70, "#009E73", "#006D50", "New flood\n(low σ⁰, y = 2)", "white", "bold"),
+        (6.65, 0.80, "#EDEAE4", "#8C857B", "Land", "#333333", "normal"),
+    ]
+    for x0, w, fc, ec, txt, tc, fw in s1_segs:
+        ax1.add_patch(mpatches.Rectangle((x0, 4.45), w, 0.97, facecolor=fc, edgecolor=ec, linewidth=0.95, zorder=2))
+        ax1.text(x0 + w / 2, 4.935, txt, ha="center", va="center", fontsize=7.9, color=tc, fontweight=fw, zorder=3)
+
+    # Shift arrow between Strip 1 and Strip 2 (clear corridor y = 3.40 .. 4.45)
+    ax1.annotate(
+        "",
+        xy=(3.05, 4.02),
+        xytext=(1.80, 4.02),
+        arrowprops={"arrowstyle": "-|>", "color": C_VERMILION, "lw": 1.8, "mutation_scale": 11},
+        zorder=4,
+    )
+    ax1.text(3.18, 4.02, "Imposed optical shift +Δ (30 or 60 m)", ha="left", va="center", fontsize=8.2, fontweight="bold", color=C_VERMILION)
+
+    # Strip 2 (y = 2.40 .. 3.36): Pre-event Sentinel-2 shifted right by +Δ
+    ax1.text(0.05, 3.52, "Pre-event Sentinel-2 (shifted right by +Δ)", fontsize=8.8, fontweight="bold", color="#222222")
+    s2_segs = [
+        (0.05, 3.00, "#F6E3CC", "#B87A3D", "Land refl. (shifted +Δ)", "#4A2E11", "normal"),
+        (3.05, 3.15, "#B8D2EA", "#4C78A8", "Water reflectance (shifted)", "#1A3654", "normal"),
+        (6.20, 1.25, "#F6E3CC", "#B87A3D", "Land refl.", "#4A2E11", "normal"),
+    ]
+    for x0, w, fc, ec, txt, tc, fw in s2_segs:
+        ax1.add_patch(mpatches.Rectangle((x0, 2.40), w, 0.96, facecolor=fc, edgecolor=ec, linewidth=0.95, zorder=2))
+        ax1.text(x0 + w / 2, 2.88, txt, ha="center", va="center", fontsize=7.9, color=tc, fontweight=fw, zorder=3)
+
+    # Dashed overhang highlight box on permanent-water margin (x=1.80..3.05)
+    ax1.add_patch(mpatches.Rectangle((1.80, 2.40), 1.25, 0.96, facecolor="none", edgecolor=C_VERMILION, linewidth=1.8, linestyle="--", zorder=4))
+
+    # Downward causal arrow in clear corridor (y = 1.48 .. 2.38)
+    ax1.annotate(
+        "",
+        xy=(2.425, 1.56),
+        xytext=(2.425, 2.38),
+        arrowprops={"arrowstyle": "-|>", "color": C_VERMILION, "lw": 1.6, "mutation_scale": 10},
+        zorder=4,
+    )
+    ax1.text(2.60, 1.98, "Land optical + low SAR  →  mimics new flood", ha="left", va="center", fontsize=8.0, color="#8F2D00", fontweight="bold")
+
+    # Strip 3 (y = 0.25 .. 1.22): Resulting unaligned fusion errors
+    ax1.text(0.05, 1.36, "Resulting flood-class errors (unaligned fusion)", fontsize=8.8, fontweight="bold", color="#222222")
+    err_segs = [
+        (0.05, 1.75, "#F5F5F5", "#BBBBBB", "Background", "#444444", "normal"),
+        (1.80, 1.25, C_VERMILION, "#993B00", "+FP_perm\n(≤60 m)", "white", "bold"),
+        (3.05, 1.90, "#D6E4F2", "#4C78A8", "Interior water\n(>60 m, stable)", "#1E3A5F", "normal"),
+        (4.95, 0.80, "#009E73", "#006D50", "TP", "white", "bold"),
+        (5.75, 0.90, C_PURPLE, "#511F63", "−FN", "white", "bold"),
+        (6.65, 0.80, "#F5F5F5", "#BBBBBB", "Bg", "#444444", "normal"),
+    ]
+    for x0, w, fc, ec, txt, tc, fw in err_segs:
+        ax1.add_patch(mpatches.Rectangle((x0, 0.25), w, 0.97, facecolor=fc, edgecolor=ec, linewidth=0.95, zorder=2))
+        ax1.text(x0 + w / 2, 0.735, txt, ha="center", va="center", fontsize=7.8, color=tc, fontweight=fw, zorder=3)
+
+    # Right side card (x = 7.72 .. 11.95): Algebraic Area-Cancellation Summary
+    _rbox(ax1, 7.72, 0.25, 4.23, 5.17, fc="#FAF8F5", ec="#A8A095", lw=1.05, zorder=2)
+    ax1.text(9.835, 5.00, "Area Error Cancellation", ha="center", va="center", fontsize=9.2, fontweight="bold", color="#222222", zorder=3)
+    ax1.text(9.835, 4.50, r"(Eqs. 1–3; $P=\mathrm{FP}_{\mathrm{perm}}+\mathrm{FP}_{\mathrm{bg}}$, $F=\mathrm{FN}$)", ha="center", va="center", fontsize=7.4, color="#555555", zorder=3)
+    ax1.plot([7.96, 11.71], [4.16, 4.16], color="#D6CFC4", linewidth=0.9, zorder=3)
+
+    _rbox(ax1, 7.96, 2.84, 3.75, 1.08, fc="#FFF2EA", ec=C_VERMILION, lw=0.9, pad=0.06, zorder=3)
+    ax1.text(9.835, 3.56, r"Gross error:  $E_{\mathrm{gross}} = P + F$", ha="center", va="center", fontsize=8.3, fontweight="bold", color="#8F2D00", zorder=4)
+    ax1.text(9.835, 3.10, "Rises whenever +FP_perm grows", ha="center", va="center", fontsize=7.6, color="#333333", zorder=4)
+
+    _rbox(ax1, 7.96, 1.52, 3.75, 1.08, fc="#F5EEF8", ec=C_PURPLE, lw=0.9, pad=0.06, zorder=3)
+    ax1.text(9.835, 2.24, r"Net |error|:  $E_{\mathrm{net}} = |P - F|$", ha="center", va="center", fontsize=8.3, fontweight="bold", color="#4B1D5E", zorder=4)
+    ax1.text(9.835, 1.78, "Positive +FP_perm offsets −FN", ha="center", va="center", fontsize=7.6, color="#333333", zorder=4)
+
+    ax1.text(
+        9.835,
+        0.84,
+        "Sign reversal when baseline F > P:\nΔE_gross > 0  while  ΔE_net < 0",
+        ha="center",
+        va="center",
+        fontsize=7.9,
+        fontweight="bold",
+        color="#222222",
+        zorder=3,
+    )
+
+    # ==================================================================
+    # Panel b (bottom): Left-to-right fixed-weight M1 intervention pipeline
+    # ==================================================================
+    ax2.set_title("b   Whole-tile fixed-weight intervention & evaluation pipeline (M1)", loc="left", pad=5, fontsize=10.8)
+
+    # Col 1 (x = 0.05 .. 2.48): Dual Inputs
+    _rbox(ax2, 0.05, 3.38, 2.43, 1.65, fc="#FFF3E6", ec=C_VERMILION, lw=1.1, zorder=2)
+    ax2.text(1.265, 4.62, "Pre-event S2", ha="center", va="center", fontsize=8.5, fontweight="bold", color="#8F2D00", zorder=3)
+    ax2.text(1.265, 3.92, "6 bands + mask (1024²)\nShift Δ ∈ {0, 3, 6} px\n(4 opposite directions)", ha="center", va="center", fontsize=7.4, color="#333333", linespacing=1.28, zorder=3)
+
+    _rbox(ax2, 0.05, 0.50, 2.43, 1.48, fc="#EBF2F7", ec=C_NAVY, lw=1.1, zorder=2)
+    ax2.text(1.265, 1.56, "Post-event S1", ha="center", va="center", fontsize=8.5, fontweight="bold", color="#1A3A5C", zorder=3)
+    ax2.text(1.265, 0.96, "VV, VH backscatter\n(fixed reference grid)", ha="center", va="center", fontsize=7.4, color="#333333", linespacing=1.28, zorder=3)
+
+    # Col 2 (x = 2.95 .. 6.75): Parameter-free PhaseCorrAlign + 4 M1 modes + Resampling
+    _rbox(ax2, 2.95, 1.92, 3.80, 3.11, fc="#F2F9F8", ec=C_TEAL_MID, lw=1.15, zorder=2)
+    ax2.text(4.85, 4.70, "PhaseCorrAlign (0 params; 4 modes)", ha="center", va="center", fontsize=7.5, fontweight="bold", color=C_TEAL_DARK, zorder=3)
+
+    modes = [
+        (4.16, C_VERMILION, "#FFF2EA", "No-Warp", "unwarped S2, gate c = 1"),
+        (3.57, C_TEAL_DARK, "#E9F4F2", "Est-Warp", "−wₐ·Δ̂ (NDWI vs inv. VV)"),
+        (2.98, C_TEAL_MID, "#E9F4F2", "conf=1", "same warp, gate c = 1"),
+        (2.39, C_PURPLE, "#F4ECF7", "Known-Inv", "exact −Δ reference"),
+    ]
+    for yc, badge_c, row_fc, m_name, desc in modes:
+        _rbox(ax2, 3.10, yc - 0.16, 1.06, 0.44, fc=badge_c, ec=badge_c, lw=0.6, pad=0.03, zorder=3)
+        ax2.text(3.63, yc + 0.06, m_name, ha="center", va="center", fontsize=7.2, fontweight="bold", color="white", zorder=4)
+        _rbox(ax2, 4.24, yc - 0.16, 2.36, 0.44, fc=row_fc, ec="#CCCCCC", lw=0.6, pad=0.03, zorder=3)
+        ax2.text(4.34, yc + 0.06, desc, ha="left", va="center", fontsize=7.2, color="#222222", zorder=4)
+
+    # Resampling rule bar below PhaseCorrAlign
+    _rbox(ax2, 2.95, 0.94, 3.80, 0.74, fc="white", ec="#6C7A89", lw=1.0, zorder=2)
+    ax2.text(4.85, 1.31, "Zero-filled bilinear warp\n(retain iff all 4 neighbors in-tile & valid)", ha="center", va="center", fontsize=7.3, fontweight="bold", color="#222222", linespacing=1.24, zorder=3)
+
+    # Col 3 (x = 7.22 .. 9.48): Frozen Dual-Stream U-Net + Stitching
+    _rbox(ax2, 7.22, 1.18, 2.26, 3.35, fc="#E8EEF5", ec=C_NAVY, lw=1.2, zorder=2)
+    ax2.text(8.35, 4.04, "Dual-Stream U-Net\n(M1 frozen)", ha="center", va="center", fontsize=8.3, fontweight="bold", color="#143252", linespacing=1.25, zorder=3)
+    ax2.plot([7.42, 9.28], [3.48, 3.48], color="#B7C8DC", linewidth=0.9, zorder=3)
+    ax2.text(
+        8.35,
+        2.38,
+        "• Separate S1 & S2\n  encoder stems\n• Learned spatial\n  confidence gate\n• 256×256 cosine\n  stitch (stride 192)",
+        ha="center",
+        va="center",
+        fontsize=7.4,
+        color="#222222",
+        linespacing=1.34,
+        zorder=3,
+    )
+
+    # Col 4 (x = 9.88 .. 11.95): Disaggregated Scoring
+    _rbox(ax2, 9.88, 1.18, 2.07, 3.35, fc="#F7F8FA", ec="#555555", lw=1.05, zorder=2)
+    ax2.text(10.915, 4.04, "Disaggregated\nEvaluation", ha="center", va="center", fontsize=8.3, fontweight="bold", color="#222222", linespacing=1.25, zorder=3)
+    ax2.plot([10.06, 11.77], [3.48, 3.48], color="#CCCCCC", linewidth=0.9, zorder=3)
+    ax2.text(
+        10.915,
+        2.36,
+        "Fixed Ω_val & Ω_sup:\n• FP_perm, FP_bg, FN\n• Gross vs Net |Err|\n• 8-conn. 30 m BF1\n• 7-band shoreline\n• 20-comp. boot. CI",
+        ha="center",
+        va="center",
+        fontsize=7.4,
+        color="#222222",
+        linespacing=1.34,
+        zorder=3,
+    )
+
+    # Clean orthogonal connecting arrows in Panel b
+    ax2.annotate("", xy=(2.95, 4.20), xytext=(2.48, 4.20), arrowprops={"arrowstyle": "-|>", "color": C_VERMILION, "lw": 1.5, "mutation_scale": 10}, zorder=4)
+    ax2.annotate("", xy=(4.85, 1.68), xytext=(4.85, 1.92), arrowprops={"arrowstyle": "-|>", "color": C_TEAL_DARK, "lw": 1.4, "mutation_scale": 9}, zorder=4)
+    ax2.plot([6.75, 6.98, 6.98], [1.31, 1.31, 3.16], color=C_TEAL_DARK, linewidth=1.35, zorder=3)
+    ax2.annotate("", xy=(7.22, 3.16), xytext=(6.96, 3.16), arrowprops={"arrowstyle": "-|>", "color": C_TEAL_DARK, "lw": 1.5, "mutation_scale": 10}, zorder=4)
+
+    # S1 dashed Inv. VV into PhaseCorrAlign + S1 bottom bus to Dual-Stream U-Net
+    ax2.plot([1.265, 1.265], [1.98, 2.64], color=C_NAVY, linewidth=1.15, linestyle="--", zorder=3)
+    ax2.annotate("", xy=(2.95, 2.64), xytext=(1.265, 2.64), arrowprops={"arrowstyle": "-|>", "color": C_NAVY, "lw": 1.15, "ls": "--", "mutation_scale": 9}, zorder=4)
+    ax2.text(2.10, 2.74, "Inv. VV", ha="center", va="bottom", fontsize=7.4, color=C_NAVY, fontweight="bold")
+
+    ax2.plot([2.48, 8.35], [0.60, 0.60], color=C_NAVY, linewidth=1.45, zorder=3)
+    ax2.annotate("", xy=(8.35, 1.18), xytext=(8.35, 0.60), arrowprops={"arrowstyle": "-|>", "color": C_NAVY, "lw": 1.45, "mutation_scale": 10}, zorder=4)
+    ax2.text(5.40, 0.42, "Post-event S1 (unshifted reference stream)", ha="center", va="top", fontsize=7.5, color=C_NAVY, fontweight="bold")
+
+    ax2.annotate("", xy=(9.88, 2.85), xytext=(9.48, 2.85), arrowprops={"arrowstyle": "-|>", "color": "#333333", "lw": 1.5, "mutation_scale": 10}, zorder=4)
+
+    _save(fig, "fig1_mechanism_pipeline")
+
+
+def make_fig2_component_contrasts(sp_snap: pd.DataFrame) -> None:
+    """Fig 2: Pure-vector 20-component x 10-condition heatmap of 6-vs-0 px Perm-FP change + paired 95% CI."""
     sp = sp_snap.copy()
     sp["m"] = sp["model"].str.split("_").str[0]
     percomp = (
@@ -235,11 +460,11 @@ def make_fig1_component_contrasts(sp_snap: pd.DataFrame) -> None:
         title=r"Permanent-water false-positive change at 6 px minus 0 px ($\mathrm{km}^2$, 3-seed mean)",
         title_fontsize=9.2,
     )
-    _save(fig, "fig1_component_contrasts")
+    _save(fig, "fig2_component_contrasts")
 
 
-def make_fig2_shoreline_enrichment(stats_data: dict) -> None:
-    """Fig 2: (a) M1 7-band FP rate profile; (b) Cross-model <=60 m share with per-model n and Comp. 3803 support."""
+def make_fig3_shoreline_enrichment(stats_data: dict) -> None:
+    """Fig 3: (a) M1 7-band FP rate profile; (b) Cross-model <=60 m share with per-model n and Comp. 3803 support."""
     bands_df = pd.DataFrame(stats_data["spatial"]["shoreline_bands_m1"])
     band_labels = ["(0,10]", "(10,20]", "(20,30]", "(30,40]", "(40,50]", "(50,60]", ">60"]
     x = np.arange(len(band_labels))
@@ -398,11 +623,11 @@ def make_fig2_shoreline_enrichment(stats_data: dict) -> None:
         plt.Line2D([0], [0], marker="x", color="#111111", linestyle="None", markersize=5.8, label="Comp. 3803"),
     ]
     ax2.legend(handles=leg_b, loc="upper center", ncol=3, frameon=True, facecolor="white", edgecolor="#DDDDDD", fontsize=8.0, columnspacing=0.8, handletextpad=0.4)
-    _save(fig, "fig2_shoreline_enrichment")
+    _save(fig, "fig3_shoreline_enrichment")
 
 
-def make_fig3_snapshot_cancellation(sp_snap: pd.DataFrame, stats_data: dict) -> None:
-    """Fig 3: (a) 44-snapshot M1 error decomposition; (b) 44-snapshot ΔGross vs ΔNet cancellation quadrant."""
+def make_fig4_snapshot_cancellation(sp_snap: pd.DataFrame, stats_data: dict) -> None:
+    """Fig 4: (a) 44-snapshot M1 error decomposition; (b) 44-snapshot ΔGross vs ΔNet cancellation quadrant."""
     sums = pd.DataFrame(stats_data["spatial"]["snapshot_sums"])
     m1_s = sums[sums["m"] == "M1"]
     m1_cancel = [x for x in stats_data["spatial"]["cancellation"] if x["m"] == "M1" and x["align_mode"] == "force_align_off"][0]
@@ -492,7 +717,7 @@ def make_fig3_snapshot_cancellation(sp_snap: pd.DataFrame, stats_data: dict) -> 
 
     # Uniform post-event Sentinel-1 short date (S1 mm/dd) across all labeled acquisitions
     callout_specs = [
-        ("EMSR479__20201109__2020-11-08", "EMSR479 (Fig. 4, ", (1.02, -0.88), "left", True),
+        ("EMSR479__20201109__2020-11-08", "EMSR479 (Fig. 5, ", (1.02, -0.88), "left", True),
         ("EMSR238__20170913__2017-09-12", "EMSR238 (", (1.02, -0.50), "left", False),
         ("EMSR280__20180423__2018-04-22", "EMSR280 (", (1.02, -0.16), "left", False),
         ("EMSR203__20170504__2017-05-03", "EMSR203 (", (1.88, 2.86), "center", False),
@@ -545,7 +770,7 @@ def make_fig3_snapshot_cancellation(sp_snap: pd.DataFrame, stats_data: dict) -> 
     ax2.set_title("b   ΔGross vs. ΔNet |error| (6 − 0 px, n = 44)", loc="left", pad=8)
     ax2.grid(linestyle=":", alpha=0.55)
     ax2.legend(loc="upper left", frameon=True, facecolor="white", edgecolor="#DDDDDD", fontsize=7.9)
-    _save(fig, "fig3_snapshot_cancellation")
+    _save(fig, "fig4_snapshot_cancellation")
 
 
 def _encode_error_map(pred: np.ndarray, lbl: np.ndarray, valid: np.ndarray) -> np.ndarray:
@@ -569,13 +794,13 @@ def _encode_reference_map(lbl: np.ndarray, valid: np.ndarray) -> np.ndarray:
     return rgb
 
 
-def make_fig4_emsr479_blind_spatial_map() -> None:
-    """Fig 4: Blind spatial test tile EMSR479-2-124 replayed with full-benchmark M1 seed 42."""
+def make_fig5_emsr479_blind_spatial_map() -> None:
+    """Fig 5: Blind spatial test tile EMSR479-2-124 replayed with full-benchmark M1 seed 42."""
     ckpt_p = CKPT_DIR / "M1_Dual_AlignOFF_JitterOFF_seed42.pt"
     norm_p = ROOT / "results" / "full_benchmark" / "normalizer_s2_s1post.json"
     tile_dir = ROOT / "data" / "geoid_clean" / "geoid-flood" / "EMSR479-2"
     if not (ckpt_p.exists() and norm_p.exists() and tile_dir.exists()):
-        print("Skipping Fig 4 (requires local M1 seed-42 checkpoint, normalizer, and EMSR479-2-124 GeoTIFFs).")
+        print("Skipping Fig 5 (requires local M1 seed-42 checkpoint, normalizer, and EMSR479-2-124 GeoTIFFs).")
         return
 
     ckpt = torch.load(ckpt_p, map_location="cpu", weights_only=True)
@@ -688,11 +913,11 @@ def make_fig4_emsr479_blind_spatial_map() -> None:
         handletextpad=0.5,
         bbox_to_anchor=(0.5, -0.02),
     )
-    _save(fig, "fig4_emsr479_blind_spatial_map", dpi=400)
+    _save(fig, "fig5_emsr479_blind_spatial_map", dpi=400)
 
 
-def make_fig5_temporal_and_sen1(stats_data: dict) -> None:
-    """Fig 5: (a) Pure-2026 temporal holdout (4 EMSRs); (b) External Sen1Floods11 dot-and-SD transfer plot."""
+def make_fig6_temporal_and_sen1(stats_data: dict) -> None:
+    """Fig 6: (a) Pure-2026 temporal holdout (4 EMSRs); (b) External Sen1Floods11 dot-and-SD transfer plot."""
     tp_cm = pd.DataFrame(stats_data["temporal_2026"]["component_means"])
     sen_df = pd.read_csv(SP_DIR / "sen1floods11_total_water_appendix.csv")
     sen_df["m"] = sen_df["model"].str.split("_").str[0]
@@ -840,18 +1065,19 @@ def make_fig5_temporal_and_sen1(stats_data: dict) -> None:
         plt.Line2D([0], [0], marker="s", color="w", markerfacecolor=C_SLATE, markersize=5.8, label="6 px (M0 SAR-only)"),
     ]
     ax2.legend(handles=leg_b, loc="upper center", ncol=2, frameon=True, facecolor="white", edgecolor="#DDDDDD", fontsize=7.8, columnspacing=0.9, handletextpad=0.4)
-    _save(fig, "fig5_temporal_and_sen1_transfer")
+    _save(fig, "fig6_temporal_and_sen1_transfer")
 
 
 def main() -> None:
     stats_data = json.loads(STATS_JSON.read_text(encoding="utf-8"))
     sp_snap = pd.read_csv(SP_DIR / "mechanism_per_snapshot.csv")
-    make_fig1_component_contrasts(sp_snap)
-    make_fig2_shoreline_enrichment(stats_data)
-    make_fig3_snapshot_cancellation(sp_snap, stats_data)
-    make_fig4_emsr479_blind_spatial_map()
-    make_fig5_temporal_and_sen1(stats_data)
-    print("All 5 SPIE JARS v2 publication figures generated successfully.")
+    make_fig1_mechanism_pipeline()
+    make_fig2_component_contrasts(sp_snap)
+    make_fig3_shoreline_enrichment(stats_data)
+    make_fig4_snapshot_cancellation(sp_snap, stats_data)
+    make_fig5_emsr479_blind_spatial_map()
+    make_fig6_temporal_and_sen1(stats_data)
+    print("All 6 SPIE JARS v2 publication figures generated successfully.")
 
 
 if __name__ == "__main__":
