@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+.cache/
+data/
+results/full_benchmark/checkpoints/
+results/full_benchmark/v2_final_stats.json
+results/full_benchmark/v2_final_stats.md
+paper/
+*.pt
+*.tif
+*.tiff
+*.zip

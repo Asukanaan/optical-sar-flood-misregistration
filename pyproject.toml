@@ -1,0 +1,8 @@
+[project]
+name = "optical-sar-flood-misregistration"
+version = "1.0.0"
+description = "Optical-SAR misregistration analysis, whole-tile phase-correlation alignment, and flood mapping evaluation."
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
