@@ -44,7 +44,7 @@ STATS_JSON = ROOT / "results" / "full_benchmark" / "v2_final_stats.json"
 CKPT_DIR = ROOT / "results" / "full_benchmark" / "checkpoints"
 FIG_DIR = ROOT / "paper" / "figures"
 
-# Tuned for full-width (~6.5 in) SPIE JARS reproduction so rendered PDF text stays >= 6.8 pt.
+# Tuned for full-width (~6.5 in) SPIE JARS reproduction (vector PDF + TrueType embedded fonts).
 plt.rcParams.update(
     {
         "font.family": "sans-serif",
@@ -140,25 +140,26 @@ def make_fig1_mechanism_pipeline() -> None:
     fig, (ax1, ax2) = plt.subplots(
         2,
         1,
-        figsize=(9.4, 6.65),
-        gridspec_kw={"height_ratios": [1.06, 1.04], "hspace": 0.16},
+        figsize=(9.5, 6.75),
+        gridspec_kw={"height_ratios": [1.06, 1.08], "hspace": 0.16},
     )
     ax1.set_xlim(0.0, 12.0)
-    ax1.set_ylim(0.0, 6.1)
+    ax1.set_ylim(0.0, 6.15)
     ax1.axis("off")
 
     ax2.set_xlim(0.0, 12.0)
-    ax2.set_ylim(0.0, 5.5)
+    ax2.set_ylim(0.0, 5.70)
     ax2.axis("off")
 
     # ==================================================================
-    # Panel a (top): Shoreline misregistration & area-cancellation
+    # Panel a (top): Shoreline misregistration & conditional cancellation
     # ==================================================================
-    ax1.set_title("a   Shoreline misregistration & area-cancellation mechanism", loc="left", pad=5, fontsize=10.8)
+    ax1.set_title("a   Shoreline misregistration & area-cancellation mechanism (1-direction schematic)", loc="left", pad=5, fontsize=10.6)
 
-    # Vertical dashed reference permanent-water boundaries (x=1.80 and x=4.95)
+    # Vertical dashed reference boundaries drawn ONLY in strip gaps (never crossing headings)
     for xv in (1.80, 4.95):
-        ax1.plot([xv, xv], [0.22, 5.45], color="#555555", linestyle="--", linewidth=0.95, zorder=1)
+        ax1.plot([xv, xv], [3.78, 4.45], color="#555555", linestyle="--", linewidth=0.9, zorder=1)
+        ax1.plot([xv, xv], [1.62, 2.40], color="#555555", linestyle="--", linewidth=0.9, zorder=1)
 
     # Strip 1 (y = 4.45 .. 5.42): Post-event Sentinel-1 (fixed reference grid)
     ax1.text(0.05, 5.58, "Post-event Sentinel-1 (fixed reference grid)", fontsize=8.8, fontweight="bold", color="#222222")
@@ -172,162 +173,221 @@ def make_fig1_mechanism_pipeline() -> None:
         ax1.add_patch(mpatches.Rectangle((x0, 4.45), w, 0.97, facecolor=fc, edgecolor=ec, linewidth=0.95, zorder=2))
         ax1.text(x0 + w / 2, 4.935, txt, ha="center", va="center", fontsize=7.9, color=tc, fontweight=fw, zorder=3)
 
-    # Shift arrow between Strip 1 and Strip 2 (clear corridor y = 3.40 .. 4.45)
+    # Shift arrow between Strip 1 and Strip 2
     ax1.annotate(
         "",
-        xy=(3.05, 4.02),
-        xytext=(1.80, 4.02),
+        xy=(3.05, 4.06),
+        xytext=(1.80, 4.06),
         arrowprops={"arrowstyle": "-|>", "color": C_VERMILION, "lw": 1.8, "mutation_scale": 11},
         zorder=4,
     )
-    ax1.text(3.18, 4.02, "Imposed optical shift +Δ (30 or 60 m)", ha="left", va="center", fontsize=8.2, fontweight="bold", color=C_VERMILION)
+    ax1.text(
+        3.18,
+        4.06,
+        "Imposed optical shift +Δ (30 or 60 m)",
+        ha="left",
+        va="center",
+        fontsize=8.1,
+        fontweight="bold",
+        color=C_VERMILION,
+        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.1},
+        zorder=4,
+    )
 
     # Strip 2 (y = 2.40 .. 3.36): Pre-event Sentinel-2 shifted right by +Δ
-    ax1.text(0.05, 3.52, "Pre-event Sentinel-2 (shifted right by +Δ)", fontsize=8.8, fontweight="bold", color="#222222")
-    s2_segs = [
-        (0.05, 3.00, "#F6E3CC", "#B87A3D", "Land refl. (shifted +Δ)", "#4A2E11", "normal"),
-        (3.05, 3.15, "#B8D2EA", "#4C78A8", "Water reflectance (shifted)", "#1A3654", "normal"),
-        (6.20, 1.25, "#F6E3CC", "#B87A3D", "Land refl.", "#4A2E11", "normal"),
-    ]
-    for x0, w, fc, ec, txt, tc, fw in s2_segs:
-        ax1.add_patch(mpatches.Rectangle((x0, 2.40), w, 0.96, facecolor=fc, edgecolor=ec, linewidth=0.95, zorder=2))
-        ax1.text(x0 + w / 2, 2.88, txt, ha="center", va="center", fontsize=7.9, color=tc, fontweight=fw, zorder=3)
+    ax1.text(0.05, 3.50, "Pre-event Sentinel-2 (shifted right by +Δ)", fontsize=8.8, fontweight="bold", color="#222222")
+    ax1.add_patch(mpatches.Rectangle((0.05, 2.40), 3.00, 0.96, facecolor="#F6E3CC", edgecolor="#B87A3D", linewidth=0.95, zorder=2))
+    ax1.text(0.925, 2.88, "Land refl.\n(shifted +Δ)", ha="center", va="center", fontsize=7.7, color="#4A2E11", zorder=3)
+    ax1.text(2.425, 2.88, "Overhang\n(+Δ)", ha="center", va="center", fontsize=7.5, fontweight="bold", color="#8F2D00", zorder=3)
 
-    # Dashed overhang highlight box on permanent-water margin (x=1.80..3.05)
+    ax1.add_patch(mpatches.Rectangle((3.05, 2.40), 3.15, 0.96, facecolor="#B8D2EA", edgecolor="#4C78A8", linewidth=0.95, zorder=2))
+    ax1.text(4.625, 2.88, "Water reflectance (shifted)", ha="center", va="center", fontsize=7.8, color="#1A3654", zorder=3)
+
+    ax1.add_patch(mpatches.Rectangle((6.20, 2.40), 1.25, 0.96, facecolor="#F6E3CC", edgecolor="#B87A3D", linewidth=0.95, zorder=2))
+    ax1.text(6.825, 2.88, "Land refl.", ha="center", va="center", fontsize=7.8, color="#4A2E11", zorder=3)
+
+    # Dashed overhang highlight box on permanent-water margin (x=1.80..3.05), zero text crossing
     ax1.add_patch(mpatches.Rectangle((1.80, 2.40), 1.25, 0.96, facecolor="none", edgecolor=C_VERMILION, linewidth=1.8, linestyle="--", zorder=4))
 
-    # Downward causal arrow in clear corridor (y = 1.48 .. 2.38)
+    # Downward causal arrow in clear corridor (y = 1.62 .. 2.38)
     ax1.annotate(
         "",
-        xy=(2.425, 1.56),
+        xy=(2.425, 1.62),
         xytext=(2.425, 2.38),
         arrowprops={"arrowstyle": "-|>", "color": C_VERMILION, "lw": 1.6, "mutation_scale": 10},
         zorder=4,
     )
-    ax1.text(2.60, 1.98, "Land optical + low SAR  →  mimics new flood", ha="left", va="center", fontsize=8.0, color="#8F2D00", fontweight="bold")
+    ax1.text(
+        2.60,
+        2.00,
+        "Land optical + low SAR  →  mimics new flood",
+        ha="left",
+        va="center",
+        fontsize=7.9,
+        color="#8F2D00",
+        fontweight="bold",
+        bbox={"facecolor": "white", "edgecolor": "none", "pad": 1.1},
+        zorder=4,
+    )
 
     # Strip 3 (y = 0.25 .. 1.22): Resulting unaligned fusion errors
-    ax1.text(0.05, 1.36, "Resulting flood-class errors (unaligned fusion)", fontsize=8.8, fontweight="bold", color="#222222")
+    ax1.text(0.05, 1.36, "Example flood-class errors (unaligned fusion)", fontsize=8.8, fontweight="bold", color="#222222")
     err_segs = [
         (0.05, 1.75, "#F5F5F5", "#BBBBBB", "Background", "#444444", "normal"),
         (1.80, 1.25, C_VERMILION, "#993B00", "+FP_perm\n(≤60 m)", "white", "bold"),
-        (3.05, 1.90, "#D6E4F2", "#4C78A8", "Interior water\n(>60 m, stable)", "#1E3A5F", "normal"),
-        (4.95, 0.80, "#009E73", "#006D50", "TP", "white", "bold"),
-        (5.75, 0.90, C_PURPLE, "#511F63", "−FN", "white", "bold"),
+        (3.05, 1.90, "#D6E4F2", "#4C78A8", "Other perm. water\n(in this example)", "#1E3A5F", "normal"),
+        (4.95, 0.65, "#009E73", "#006D50", "TP", "white", "bold"),
+        (5.60, 1.05, C_PURPLE, "#511F63", "Pre-exist.\nFN", "white", "bold"),
         (6.65, 0.80, "#F5F5F5", "#BBBBBB", "Bg", "#444444", "normal"),
     ]
     for x0, w, fc, ec, txt, tc, fw in err_segs:
         ax1.add_patch(mpatches.Rectangle((x0, 0.25), w, 0.97, facecolor=fc, edgecolor=ec, linewidth=0.95, zorder=2))
-        ax1.text(x0 + w / 2, 0.735, txt, ha="center", va="center", fontsize=7.8, color=tc, fontweight=fw, zorder=3)
+        ax1.text(x0 + w / 2, 0.735, txt, ha="center", va="center", fontsize=7.5, color=tc, fontweight=fw, zorder=3)
 
-    # Right side card (x = 7.72 .. 11.95): Algebraic Area-Cancellation Summary
+    # Right side card (x = 7.72 .. 11.95): Conditional Algebraic Area-Cancellation Summary
     _rbox(ax1, 7.72, 0.25, 4.23, 5.17, fc="#FAF8F5", ec="#A8A095", lw=1.05, zorder=2)
-    ax1.text(9.835, 5.00, "Area Error Cancellation", ha="center", va="center", fontsize=9.2, fontweight="bold", color="#222222", zorder=3)
-    ax1.text(9.835, 4.50, r"(Eqs. 1–3; $P=\mathrm{FP}_{\mathrm{perm}}+\mathrm{FP}_{\mathrm{bg}}$, $F=\mathrm{FN}$)", ha="center", va="center", fontsize=7.4, color="#555555", zorder=3)
-    ax1.plot([7.96, 11.71], [4.16, 4.16], color="#D6CFC4", linewidth=0.9, zorder=3)
+    ax1.text(9.835, 5.02, "Conditional Error Cancellation", ha="center", va="center", fontsize=9.0, fontweight="bold", color="#222222", zorder=3)
+    ax1.text(9.835, 4.52, r"(Eqs. 1–3;  $P = \mathrm{FP}_{\mathrm{perm}}+\mathrm{FP}_{\mathrm{bg}}$,  $F = \mathrm{FN}$)", ha="center", va="center", fontsize=7.4, color="#555555", zorder=3)
+    ax1.plot([7.96, 11.71], [4.18, 4.18], color="#D6CFC4", linewidth=0.9, zorder=3)
 
-    _rbox(ax1, 7.96, 2.84, 3.75, 1.08, fc="#FFF2EA", ec=C_VERMILION, lw=0.9, pad=0.06, zorder=3)
-    ax1.text(9.835, 3.56, r"Gross error:  $E_{\mathrm{gross}} = P + F$", ha="center", va="center", fontsize=8.3, fontweight="bold", color="#8F2D00", zorder=4)
-    ax1.text(9.835, 3.10, "Rises whenever +FP_perm grows", ha="center", va="center", fontsize=7.6, color="#333333", zorder=4)
+    _rbox(ax1, 7.94, 2.80, 3.79, 1.15, fc="#FFF2EA", ec=C_VERMILION, lw=0.9, pad=0.06, zorder=3)
+    ax1.text(9.835, 3.60, r"Gross error:  $E_{\mathrm{gross}} = P + F$", ha="center", va="center", fontsize=8.2, fontweight="bold", color="#8F2D00", zorder=4)
+    ax1.text(9.835, 3.12, "Added commission (δ > 0) raises E_gross\nif FP_bg and FN stay unchanged", ha="center", va="center", fontsize=7.25, color="#333333", linespacing=1.22, zorder=4)
 
-    _rbox(ax1, 7.96, 1.52, 3.75, 1.08, fc="#F5EEF8", ec=C_PURPLE, lw=0.9, pad=0.06, zorder=3)
-    ax1.text(9.835, 2.24, r"Net |error|:  $E_{\mathrm{net}} = |P - F|$", ha="center", va="center", fontsize=8.3, fontweight="bold", color="#4B1D5E", zorder=4)
-    ax1.text(9.835, 1.78, "Positive +FP_perm offsets −FN", ha="center", va="center", fontsize=7.6, color="#333333", zorder=4)
+    _rbox(ax1, 7.94, 1.44, 3.79, 1.15, fc="#F5EEF8", ec=C_PURPLE, lw=0.9, pad=0.06, zorder=3)
+    ax1.text(9.835, 2.24, r"Net |error|:  $E_{\mathrm{net}} = |P - F|$", ha="center", va="center", fontsize=8.2, fontweight="bold", color="#4B1D5E", zorder=4)
+    ax1.text(9.835, 1.76, "With FP_bg, FN fixed & baseline F > P,\nE_net falls iff  0 < δ < 2(F − P)", ha="center", va="center", fontsize=7.25, color="#333333", linespacing=1.22, zorder=4)
 
     ax1.text(
         9.835,
-        0.84,
-        "Sign reversal when baseline F > P:\nΔE_gross > 0  while  ΔE_net < 0",
+        0.80,
+        "In general, changes in FP_bg or FN also\nenter P and F (e.g., EMSR442).",
         ha="center",
         va="center",
-        fontsize=7.9,
-        fontweight="bold",
-        color="#222222",
+        fontsize=7.35,
+        color="#333333",
+        linespacing=1.25,
         zorder=3,
     )
 
     # ==================================================================
     # Panel b (bottom): Left-to-right fixed-weight M1 intervention pipeline
     # ==================================================================
-    ax2.set_title("b   Whole-tile fixed-weight intervention & evaluation pipeline (M1)", loc="left", pad=5, fontsize=10.8)
+    ax2.set_title("b   Whole-tile fixed-weight intervention & evaluation pipeline (M1)", loc="left", pad=5, fontsize=10.6)
 
-    # Col 1 (x = 0.05 .. 2.48): Dual Inputs
-    _rbox(ax2, 0.05, 3.38, 2.43, 1.65, fc="#FFF3E6", ec=C_VERMILION, lw=1.1, zorder=2)
-    ax2.text(1.265, 4.62, "Pre-event S2", ha="center", va="center", fontsize=8.5, fontweight="bold", color="#8F2D00", zorder=3)
-    ax2.text(1.265, 3.92, "6 bands + mask (1024²)\nShift Δ ∈ {0, 3, 6} px\n(4 opposite directions)", ha="center", va="center", fontsize=7.4, color="#333333", linespacing=1.28, zorder=3)
-
-    _rbox(ax2, 0.05, 0.50, 2.43, 1.48, fc="#EBF2F7", ec=C_NAVY, lw=1.1, zorder=2)
-    ax2.text(1.265, 1.56, "Post-event S1", ha="center", va="center", fontsize=8.5, fontweight="bold", color="#1A3A5C", zorder=3)
-    ax2.text(1.265, 0.96, "VV, VH backscatter\n(fixed reference grid)", ha="center", va="center", fontsize=7.4, color="#333333", linespacing=1.28, zorder=3)
-
-    # Col 2 (x = 2.95 .. 6.75): Parameter-free PhaseCorrAlign + 4 M1 modes + Resampling
-    _rbox(ax2, 2.95, 1.92, 3.80, 3.11, fc="#F2F9F8", ec=C_TEAL_MID, lw=1.15, zorder=2)
-    ax2.text(4.85, 4.70, "PhaseCorrAlign (0 params; 4 modes)", ha="center", va="center", fontsize=7.5, fontweight="bold", color=C_TEAL_DARK, zorder=3)
-
-    modes = [
-        (4.16, C_VERMILION, "#FFF2EA", "No-Warp", "unwarped S2, gate c = 1"),
-        (3.57, C_TEAL_DARK, "#E9F4F2", "Est-Warp", "−wₐ·Δ̂ (NDWI vs inv. VV)"),
-        (2.98, C_TEAL_MID, "#E9F4F2", "conf=1", "same warp, gate c = 1"),
-        (2.39, C_PURPLE, "#F4ECF7", "Known-Inv", "exact −Δ reference"),
-    ]
-    for yc, badge_c, row_fc, m_name, desc in modes:
-        _rbox(ax2, 3.10, yc - 0.16, 1.06, 0.44, fc=badge_c, ec=badge_c, lw=0.6, pad=0.03, zorder=3)
-        ax2.text(3.63, yc + 0.06, m_name, ha="center", va="center", fontsize=7.2, fontweight="bold", color="white", zorder=4)
-        _rbox(ax2, 4.24, yc - 0.16, 2.36, 0.44, fc=row_fc, ec="#CCCCCC", lw=0.6, pad=0.03, zorder=3)
-        ax2.text(4.34, yc + 0.06, desc, ha="left", va="center", fontsize=7.2, color="#222222", zorder=4)
-
-    # Resampling rule bar below PhaseCorrAlign
-    _rbox(ax2, 2.95, 0.94, 3.80, 0.74, fc="white", ec="#6C7A89", lw=1.0, zorder=2)
-    ax2.text(4.85, 1.31, "Zero-filled bilinear warp\n(retain iff all 4 neighbors in-tile & valid)", ha="center", va="center", fontsize=7.3, fontweight="bold", color="#222222", linespacing=1.24, zorder=3)
-
-    # Col 3 (x = 7.22 .. 9.48): Frozen Dual-Stream U-Net + Stitching
-    _rbox(ax2, 7.22, 1.18, 2.26, 3.35, fc="#E8EEF5", ec=C_NAVY, lw=1.2, zorder=2)
-    ax2.text(8.35, 4.04, "Dual-Stream U-Net\n(M1 frozen)", ha="center", va="center", fontsize=8.3, fontweight="bold", color="#143252", linespacing=1.25, zorder=3)
-    ax2.plot([7.42, 9.28], [3.48, 3.48], color="#B7C8DC", linewidth=0.9, zorder=3)
+    # Col 1 (x = 0.05 .. 2.30): Dual Inputs
+    _rbox(ax2, 0.05, 3.55, 2.25, 1.70, fc="#FFF3E6", ec=C_VERMILION, lw=1.1, zorder=2)
+    ax2.text(1.175, 4.86, "Pre-event S2", ha="center", va="center", fontsize=8.4, fontweight="bold", color="#8F2D00", zorder=3)
     ax2.text(
-        8.35,
-        2.38,
-        "• Separate S1 & S2\n  encoder stems\n• Learned spatial\n  confidence gate\n• 256×256 cosine\n  stitch (stride 192)",
+        1.175,
+        4.14,
+        "6 bands + mask (1024²)\nShift Δ ∈ {0, 3, 6} px\n(4 dirs at 3 & 6 px;\n2 opposing pairs)",
         ha="center",
         va="center",
-        fontsize=7.4,
-        color="#222222",
-        linespacing=1.34,
+        fontsize=7.0,
+        color="#333333",
+        linespacing=1.24,
         zorder=3,
     )
 
-    # Col 4 (x = 9.88 .. 11.95): Disaggregated Scoring
-    _rbox(ax2, 9.88, 1.18, 2.07, 3.35, fc="#F7F8FA", ec="#555555", lw=1.05, zorder=2)
-    ax2.text(10.915, 4.04, "Disaggregated\nEvaluation", ha="center", va="center", fontsize=8.3, fontweight="bold", color="#222222", linespacing=1.25, zorder=3)
-    ax2.plot([10.06, 11.77], [3.48, 3.48], color="#CCCCCC", linewidth=0.9, zorder=3)
+    _rbox(ax2, 0.05, 0.55, 2.25, 1.48, fc="#EBF2F7", ec=C_NAVY, lw=1.1, zorder=2)
+    ax2.text(1.175, 1.62, "Post-event S1", ha="center", va="center", fontsize=8.4, fontweight="bold", color="#1A3A5C", zorder=3)
+    ax2.text(1.175, 1.02, "VV, VH backscatter\n(fixed reference grid)", ha="center", va="center", fontsize=7.15, color="#333333", linespacing=1.28, zorder=3)
+
+    # Col 2 (x = 2.74 .. 7.36, width 4.62): No-Warp bypass (top) + 3 warped modes -> resampling bar
+    # Direct No-Warp bypass pill above the warp block
+    _rbox(ax2, 2.74, 4.62, 4.62, 0.63, fc="#FFF2EA", ec=C_VERMILION, lw=1.05, pad=0.05, zorder=2)
+    _rbox(ax2, 2.86, 4.72, 1.06, 0.43, fc=C_VERMILION, ec=C_VERMILION, lw=0.6, pad=0.03, zorder=3)
+    ax2.text(3.39, 4.935, "No-Warp", ha="center", va="center", fontsize=7.15, fontweight="bold", color="white", zorder=4)
+    ax2.text(4.06, 4.935, "direct pass (no 2nd warp); gate input 1", ha="left", va="center", fontsize=6.95, color="#333333", zorder=4)
+
+    # PhaseCorrAlign / Warped modes container (Est-Warp, conf=1, Known-Inv)
+    _rbox(ax2, 2.74, 2.02, 4.62, 2.40, fc="#F2F9F8", ec=C_TEAL_MID, lw=1.15, zorder=2)
+    ax2.text(5.05, 4.13, "Correction branches (0 learnable params)", ha="center", va="center", fontsize=7.55, fontweight="bold", color=C_TEAL_DARK, zorder=3)
+
+    modes = [
+        (3.58, C_TEAL_DARK, "#E9F4F2", "Est-Warp", "estimated −wₐ·Δ̂; gate input c"),
+        (2.98, C_TEAL_MID, "#E9F4F2", "conf=1", "same warp −wₐ·Δ̂; gate input 1"),
+        (2.38, C_PURPLE, "#F4ECF7", "Known-Inv", "inverse −Δ; gate input 1"),
+    ]
+    for yc, badge_c, row_fc, m_name, desc in modes:
+        _rbox(ax2, 2.86, yc - 0.16, 1.06, 0.44, fc=badge_c, ec=badge_c, lw=0.6, pad=0.03, zorder=3)
+        ax2.text(3.39, yc + 0.06, m_name, ha="center", va="center", fontsize=7.1, fontweight="bold", color="white", zorder=4)
+        _rbox(ax2, 4.02, yc - 0.16, 3.20, 0.44, fc=row_fc, ec="#CCCCCC", lw=0.6, pad=0.03, zorder=3)
+        ax2.text(4.14, yc + 0.06, desc, ha="left", va="center", fontsize=6.95, color="#222222", zorder=4)
+
+    # Resampling rule bar below warped modes (generous horizontal margins)
+    _rbox(ax2, 2.74, 0.96, 4.62, 0.80, fc="white", ec="#6C7A89", lw=1.0, zorder=2)
     ax2.text(
-        10.915,
-        2.36,
-        "Fixed Ω_val & Ω_sup:\n• FP_perm, FP_bg, FN\n• Gross vs Net |Err|\n• 8-conn. 30 m BF1\n• 7-band shoreline\n• 20-comp. boot. CI",
+        5.05,
+        1.36,
+        "Apply selected warp (zero-padded bilinear)\nRetain pixel iff every contributing source is valid",
         ha="center",
         va="center",
-        fontsize=7.4,
+        fontsize=6.8,
+        fontweight="bold",
         color="#222222",
-        linespacing=1.34,
+        linespacing=1.28,
+        zorder=3,
+    )
+
+    # Col 3 (x = 7.72 .. 9.68): Frozen Dual-Stream U-Net + Stitching
+    _rbox(ax2, 7.72, 1.24, 1.96, 3.92, fc="#E8EEF5", ec=C_NAVY, lw=1.2, zorder=2)
+    ax2.text(8.70, 4.58, "Dual-Stream U-Net\n(M1 frozen)", ha="center", va="center", fontsize=8.0, fontweight="bold", color="#143252", linespacing=1.25, zorder=3)
+    ax2.plot([7.88, 9.52], [3.98, 3.98], color="#B7C8DC", linewidth=0.9, zorder=3)
+    ax2.text(
+        8.70,
+        2.68,
+        "• Separate S1 & S2\n  encoder stems\n• Learned spatial\n  confidence gate\n• 256×256 cosine\n  stitch (stride 192)",
+        ha="center",
+        va="center",
+        fontsize=7.1,
+        color="#222222",
+        linespacing=1.36,
+        zorder=3,
+    )
+
+    # Col 4 (x = 9.98 .. 11.95): Disaggregated Scoring
+    _rbox(ax2, 9.98, 1.24, 1.97, 3.92, fc="#F7F8FA", ec="#555555", lw=1.05, zorder=2)
+    ax2.text(10.965, 4.58, "Disaggregated\nEvaluation", ha="center", va="center", fontsize=8.0, fontweight="bold", color="#222222", linespacing=1.25, zorder=3)
+    ax2.plot([10.14, 11.79], [3.98, 3.98], color="#CCCCCC", linewidth=0.9, zorder=3)
+    ax2.text(
+        10.965,
+        2.66,
+        "Fixed Ω_val & Ω_sup:\n• FP_perm, FP_bg, FN\n• Gross vs Net |Err|\n• 8-conn. 30 m BF1\n• 7-band shoreline\n• Spatial: 20-comp. CI",
+        ha="center",
+        va="center",
+        fontsize=7.05,
+        color="#222222",
+        linespacing=1.36,
         zorder=3,
     )
 
     # Clean orthogonal connecting arrows in Panel b
-    ax2.annotate("", xy=(2.95, 4.20), xytext=(2.48, 4.20), arrowprops={"arrowstyle": "-|>", "color": C_VERMILION, "lw": 1.5, "mutation_scale": 10}, zorder=4)
-    ax2.annotate("", xy=(4.85, 1.68), xytext=(4.85, 1.92), arrowprops={"arrowstyle": "-|>", "color": C_TEAL_DARK, "lw": 1.4, "mutation_scale": 9}, zorder=4)
-    ax2.plot([6.75, 6.98, 6.98], [1.31, 1.31, 3.16], color=C_TEAL_DARK, linewidth=1.35, zorder=3)
-    ax2.annotate("", xy=(7.22, 3.16), xytext=(6.96, 3.16), arrowprops={"arrowstyle": "-|>", "color": C_TEAL_DARK, "lw": 1.5, "mutation_scale": 10}, zorder=4)
+    # S2 splits to (1) No-Warp direct bypass and (2) Correction branches
+    ax2.plot([2.30, 2.52, 2.52], [4.40, 4.40, 4.935], color=C_VERMILION, linewidth=1.4, zorder=3)
+    ax2.annotate("", xy=(2.74, 4.935), xytext=(2.52, 4.935), arrowprops={"arrowstyle": "-|>", "color": C_VERMILION, "lw": 1.4, "mutation_scale": 9}, zorder=4)
+    ax2.plot([2.52, 2.52], [4.40, 3.60], color=C_VERMILION, linewidth=1.4, zorder=3)
+    ax2.annotate("", xy=(2.74, 3.60), xytext=(2.52, 3.60), arrowprops={"arrowstyle": "-|>", "color": C_VERMILION, "lw": 1.4, "mutation_scale": 9}, zorder=4)
 
-    # S1 dashed Inv. VV into PhaseCorrAlign + S1 bottom bus to Dual-Stream U-Net
-    ax2.plot([1.265, 1.265], [1.98, 2.64], color=C_NAVY, linewidth=1.15, linestyle="--", zorder=3)
-    ax2.annotate("", xy=(2.95, 2.64), xytext=(1.265, 2.64), arrowprops={"arrowstyle": "-|>", "color": C_NAVY, "lw": 1.15, "ls": "--", "mutation_scale": 9}, zorder=4)
-    ax2.text(2.10, 2.74, "Inv. VV", ha="center", va="bottom", fontsize=7.4, color=C_NAVY, fontweight="bold")
+    # No-Warp direct bypass arrow straight into U-Net (skips 2nd warp box!)
+    ax2.annotate("", xy=(7.72, 4.935), xytext=(7.36, 4.935), arrowprops={"arrowstyle": "-|>", "color": C_VERMILION, "lw": 1.45, "mutation_scale": 10}, zorder=4)
 
-    ax2.plot([2.48, 8.35], [0.60, 0.60], color=C_NAVY, linewidth=1.45, zorder=3)
-    ax2.annotate("", xy=(8.35, 1.18), xytext=(8.35, 0.60), arrowprops={"arrowstyle": "-|>", "color": C_NAVY, "lw": 1.45, "mutation_scale": 10}, zorder=4)
-    ax2.text(5.40, 0.42, "Post-event S1 (unshifted reference stream)", ha="center", va="top", fontsize=7.5, color=C_NAVY, fontweight="bold")
+    # Correction branches -> Zero-padded bilinear warp -> U-Net
+    ax2.annotate("", xy=(5.05, 1.76), xytext=(5.05, 2.02), arrowprops={"arrowstyle": "-|>", "color": C_TEAL_DARK, "lw": 1.4, "mutation_scale": 9}, zorder=4)
+    ax2.plot([7.36, 7.54, 7.54], [1.36, 1.36, 3.16], color=C_TEAL_DARK, linewidth=1.35, zorder=3)
+    ax2.annotate("", xy=(7.72, 3.16), xytext=(7.52, 3.16), arrowprops={"arrowstyle": "-|>", "color": C_TEAL_DARK, "lw": 1.5, "mutation_scale": 10}, zorder=4)
 
-    ax2.annotate("", xy=(9.88, 2.85), xytext=(9.48, 2.85), arrowprops={"arrowstyle": "-|>", "color": "#333333", "lw": 1.5, "mutation_scale": 10}, zorder=4)
+    # S1 dashed structural cue into PhaseCorrAlign + S1 bottom bus to U-Net
+    ax2.plot([1.175, 1.175], [2.03, 2.74], color=C_NAVY, linewidth=1.15, linestyle="--", zorder=3)
+    ax2.annotate("", xy=(2.74, 2.74), xytext=(1.175, 2.74), arrowprops={"arrowstyle": "-|>", "color": C_NAVY, "lw": 1.15, "ls": "--", "mutation_scale": 9}, zorder=4)
+    ax2.text(1.94, 2.83, "VV & NDWI\nstruct. cues", ha="center", va="bottom", fontsize=6.75, color=C_NAVY, fontweight="bold", linespacing=1.12)
+
+    ax2.plot([2.30, 8.70], [0.64, 0.64], color=C_NAVY, linewidth=1.45, zorder=3)
+    ax2.annotate("", xy=(8.70, 1.24), xytext=(8.70, 0.64), arrowprops={"arrowstyle": "-|>", "color": C_NAVY, "lw": 1.45, "mutation_scale": 10}, zorder=4)
+    ax2.text(5.50, 0.45, "Post-event S1 (unshifted reference stream)", ha="center", va="top", fontsize=7.4, color=C_NAVY, fontweight="bold")
+
+    ax2.annotate("", xy=(9.98, 3.18), xytext=(9.68, 3.18), arrowprops={"arrowstyle": "-|>", "color": "#333333", "lw": 1.5, "mutation_scale": 10}, zorder=4)
 
     _save(fig, "fig1_mechanism_pipeline")
 
@@ -794,14 +854,14 @@ def _encode_reference_map(lbl: np.ndarray, valid: np.ndarray) -> np.ndarray:
     return rgb
 
 
-def make_fig5_emsr479_blind_spatial_map() -> None:
+def make_fig5_emsr479_blind_spatial_map() -> bool:
     """Fig 5: Blind spatial test tile EMSR479-2-124 replayed with full-benchmark M1 seed 42."""
     ckpt_p = CKPT_DIR / "M1_Dual_AlignOFF_JitterOFF_seed42.pt"
     norm_p = ROOT / "results" / "full_benchmark" / "normalizer_s2_s1post.json"
     tile_dir = ROOT / "data" / "geoid_clean" / "geoid-flood" / "EMSR479-2"
     if not (ckpt_p.exists() and norm_p.exists() and tile_dir.exists()):
         print("Skipping Fig 5 (requires local M1 seed-42 checkpoint, normalizer, and EMSR479-2-124 GeoTIFFs).")
-        return
+        return False
 
     ckpt = torch.load(ckpt_p, map_location="cpu", weights_only=True)
     norm = ChannelNormalizer.from_dict(json.loads(norm_p.read_text(encoding="utf-8")))
@@ -882,8 +942,8 @@ def make_fig5_emsr479_blind_spatial_map() -> None:
 
     fig, axes = plt.subplots(1, 4, figsize=(10.4, 3.65), gridspec_kw={"wspace": 0.09})
     for idx, (ax, (img, title)) in enumerate(zip(axes, panels)):
-        # resample=False preserves exact native 520x520 raster pixels in the PDF
-        ax.imshow(img, interpolation="nearest", resample=False)
+        # interpolation="none" embeds exact native 520x520 raster XObjects in PDF backend
+        ax.imshow(img, interpolation="none")
         ax.set_title(title, fontsize=8.8, pad=6, linespacing=1.25)
         ax.set_xticks([])
         ax.set_yticks([])
@@ -914,6 +974,7 @@ def make_fig5_emsr479_blind_spatial_map() -> None:
         bbox_to_anchor=(0.5, -0.02),
     )
     _save(fig, "fig5_emsr479_blind_spatial_map", dpi=400)
+    return True
 
 
 def make_fig6_temporal_and_sen1(stats_data: dict) -> None:
@@ -1064,7 +1125,7 @@ def make_fig6_temporal_and_sen1(stats_data: dict) -> None:
         plt.Line2D([0], [0], marker="D", color="w", markerfacecolor=C_TEAL_MID, markersize=6.0, label="6 px (aligned)"),
         plt.Line2D([0], [0], marker="s", color="w", markerfacecolor=C_SLATE, markersize=5.8, label="6 px (M0 SAR-only)"),
     ]
-    ax2.legend(handles=leg_b, loc="upper center", ncol=2, frameon=True, facecolor="white", edgecolor="#DDDDDD", fontsize=7.8, columnspacing=0.9, handletextpad=0.4)
+    ax2.legend(handles=leg_b, loc="upper center", ncol=2, frameon=True, facecolor="white", edgecolor="#DDDDDD", fontsize=8.3, columnspacing=0.9, handletextpad=0.4)
     _save(fig, "fig6_temporal_and_sen1_transfer")
 
 
@@ -1075,9 +1136,12 @@ def main() -> None:
     make_fig2_component_contrasts(sp_snap)
     make_fig3_shoreline_enrichment(stats_data)
     make_fig4_snapshot_cancellation(sp_snap, stats_data)
-    make_fig5_emsr479_blind_spatial_map()
+    fig5_ok = make_fig5_emsr479_blind_spatial_map()
     make_fig6_temporal_and_sen1(stats_data)
-    print("All 6 SPIE JARS v2 publication figures generated successfully.")
+    if fig5_ok:
+        print("Generated 6/6 SPIE JARS v2 publication figures successfully.")
+    else:
+        print("Generated 5/6 SPIE JARS v2 figures (Figures 1-4 and 6; Fig. 5 skipped without local case inputs).")
 
 
 if __name__ == "__main__":

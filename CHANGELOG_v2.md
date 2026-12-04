@@ -16,4 +16,4 @@ Relative to an earlier internal v1 archive (retained offline and not distributed
 
 ## Provenance Note
 
-Because items (2)–(4) above affect valid pixel support (`valid_px`) and optical resampling near tile edges and cloud gaps in addition to boundary scoring (item 1), the v2 release also changes valid support and some model predictions relative to v1. All published statistics and figures were computed exclusively from the self-consistent v2 CSV tables verified to `< 3e-14` maximum hierarchy reconciliation error.
+Because items (2)–(4) above affect valid pixel support (`valid_px`) and optical resampling near tile edges and cloud gaps in addition to boundary scoring (item 1), the v2 release also changes valid support and some model predictions relative to v1 (including direction-level counts where valid support is unchanged). The archived v2 tables are the source of all reported estimates. The available records do not isolate the cause of each historical v1-to-v2 change. All published statistics and figures were computed exclusively from the self-consistent v2 CSV tables verified to `< 3e-14` maximum hierarchy reconciliation error.

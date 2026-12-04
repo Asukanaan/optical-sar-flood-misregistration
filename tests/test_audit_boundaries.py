@@ -370,3 +370,49 @@ def test_temporal_2026_pure_date_filter_and_60m_guard_float_rounding():
     with pytest.raises(ValueError, match="temporal component"):
         runner._filter_temporal_2026_records([row, {**row, "component_id": 2,
                                                     "delineation_time_post": "2018-01-01"}])
+
+
+def test_analyze_sen1_rejects_corrupted_denominators_and_scores(tmp_path):
+    import run_v2_final_stats as stats_mod
+
+    src = ROOT / "results" / "full_benchmark" / "paper_artifacts" / "final_test_spatial" / "sen1floods11_total_water_appendix.csv"
+    base = pd.read_csv(src)
+    good = tmp_path / "good.csv"
+    base.to_csv(good, index=False)
+    res = stats_mod.analyze_sen1(good)
+    assert len(res["summary"]) == 12 and len(res["deltas_6vs0"]) == 6
+
+    probes = []
+    # 1. Single NaN IoU with positive n_iou_tiles
+    p1 = base.copy()
+    p1.loc[0, "TotalWater_IoU"] = np.nan
+    probes.append(("nan_iou_pos_denom", p1, "Mismatch"))
+    # 2. Finite IoU paired with zero n_iou_tiles
+    p2 = base.copy()
+    p2.loc[0, "n_iou_tiles"] = 0
+    probes.append(("finite_iou_zero_denom", p2, "Mismatch"))
+    # 3. NaN IoU paired with zero n_iou_tiles (missing archived seed)
+    p3 = base.copy()
+    p3.loc[0, "n_iou_tiles"] = 0
+    p3.loc[0, "TotalWater_IoU"] = np.nan
+    probes.append(("missing_seed_iou", p3, "Missing seed"))
+    # 4. Consistently shifted n_tiles / n_valid_tiles (100/95 instead of 90/88)
+    p4 = base.copy()
+    p4["n_tiles"] = 100
+    p4["n_valid_tiles"] = 95
+    probes.append(("shifted_counts", p4, "Inconsistent"))
+    # 5. Non-integer denominator count
+    p5 = base.copy()
+    p5["n_iou_tiles"] = p5["n_iou_tiles"].astype(float)
+    p5.loc[0, "n_iou_tiles"] = 85.5
+    probes.append(("fractional_denom", p5, "Non-integer"))
+    # 6. Out-of-range IoU (> 1.0)
+    p6 = base.copy()
+    p6.loc[0, "TotalWater_IoU"] = 1.05
+    probes.append(("iou_gt_1", p6, "outside"))
+
+    for name, frame, pattern in probes:
+        path = tmp_path / f"{name}.csv"
+        frame.to_csv(path, index=False)
+        with pytest.raises(ValueError, match=pattern):
+            stats_mod.analyze_sen1(path)

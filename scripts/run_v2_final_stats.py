@@ -640,8 +640,18 @@ def analyze_split(split: str) -> dict[str, Any]:
     return out
 
 
-def analyze_sen1() -> dict[str, Any]:
-    df = pd.read_csv(ART_ROOT / "final_test_spatial" / "sen1floods11_total_water_appendix.csv")
+def analyze_sen1(
+    csv_path: Path | None = None,
+    *,
+    expected_n_tiles: int = 90,
+    expected_n_valid: int = 88,
+) -> dict[str, Any]:
+    path = (
+        csv_path
+        if csv_path is not None
+        else (ART_ROOT / "final_test_spatial" / "sen1floods11_total_water_appendix.csv")
+    )
+    df = pd.read_csv(path)
     expected = {
         (model, seed, shift)
         for model in MODELS
@@ -649,17 +659,67 @@ def analyze_sen1() -> dict[str, Any]:
         for seed in (42, 1042, 2042)
         for shift in (0.0, 6.0)
     }
-    keys = set(df[["model", "seed", "shift_px"]].itertuples(index=False, name=None))
-    needed = {"n_tiles", "n_valid_tiles", "n_iou_tiles"}
-    if not needed.issubset(df.columns) or keys != expected or len(df) != len(expected):
+    needed = {
+        "model",
+        "seed",
+        "shift_px",
+        "n_tiles",
+        "n_valid_tiles",
+        "n_iou_tiles",
+        "TotalWater_IoU",
+        "TotalWater_Area_MAE_km2",
+    }
+    if not needed.issubset(df.columns):
         raise ValueError("Incomplete external appendix or legacy denominator schema")
+    keys = set(df[["model", "seed", "shift_px"]].itertuples(index=False, name=None))
+    if keys != expected or len(df) != len(expected):
+        raise ValueError("Incomplete external appendix or legacy denominator schema")
+
+    # Enforce finite exact integers for denominator columns (reject NaN, inf, bool, fractional)
+    for col in ("n_tiles", "n_valid_tiles", "n_iou_tiles"):
+        if pd.api.types.is_bool_dtype(df[col]):
+            raise ValueError(f"Boolean external denominator in column '{col}'")
+        vals = pd.to_numeric(df[col], errors="coerce").to_numpy(dtype=float)
+        if not np.isfinite(vals).all() or not np.all(vals == np.floor(vals)):
+            raise ValueError(f"Non-integer or non-finite external denominator in column '{col}'")
+
+    nt = pd.to_numeric(df["n_tiles"]).to_numpy(dtype=np.int64)
+    nv = pd.to_numeric(df["n_valid_tiles"]).to_numpy(dtype=np.int64)
+    ni = pd.to_numeric(df["n_iou_tiles"]).to_numpy(dtype=np.int64)
     if (
-        df["n_valid_tiles"].nunique() != 1
-        or df["n_tiles"].nunique() != 1
-        or not df["n_iou_tiles"].between(0, df["n_valid_tiles"]).all()
-        or not df["n_valid_tiles"].between(1, df["n_tiles"]).all()
+        not np.all(nt == expected_n_tiles)
+        or not np.all(nv == expected_n_valid)
+        or not np.all((nv >= 1) & (nv <= nt))
+        or not np.all((ni >= 0) & (ni <= nv))
     ):
-        raise ValueError("Inconsistent external scoring denominators")
+        raise ValueError(
+            "Inconsistent external scoring denominators "
+            f"(expected n_tiles={expected_n_tiles}, n_valid_tiles={expected_n_valid}, "
+            "0 <= n_iou_tiles <= n_valid_tiles)"
+        )
+
+    for col in ("TotalWater_IoU", "TotalWater_Area_MAE_km2"):
+        if pd.api.types.is_bool_dtype(df[col]):
+            raise ValueError(f"Boolean external score in column '{col}'")
+    iou_vals = pd.to_numeric(df["TotalWater_IoU"], errors="coerce").to_numpy(dtype=float)
+    mae_vals = pd.to_numeric(df["TotalWater_Area_MAE_km2"], errors="coerce").to_numpy(dtype=float)
+    if not np.isfinite(mae_vals).all() or np.any(mae_vals < 0.0):
+        raise ValueError("Non-finite or negative TotalWater_Area_MAE_km2 for positive valid-tile count")
+    if np.any(np.isinf(iou_vals)):
+        raise ValueError("Infinite TotalWater_IoU in external appendix")
+    iou_finite = np.isfinite(iou_vals)
+    if not np.array_equal(iou_finite, ni > 0):
+        raise ValueError("Mismatch between finite TotalWater_IoU and positive n_iou_tiles denominator")
+    if not np.all((iou_vals[iou_finite] >= 0.0) & (iou_vals[iou_finite] <= 1.0)):
+        raise ValueError("TotalWater_IoU outside [0, 1]")
+    if not np.all(iou_finite):
+        raise ValueError("Missing seed TotalWater_IoU in archived external appendix")
+    df = df.copy()
+    df["n_tiles"] = nt
+    df["n_valid_tiles"] = nv
+    df["n_iou_tiles"] = ni
+    df["TotalWater_IoU"] = iou_vals
+    df["TotalWater_Area_MAE_km2"] = mae_vals
     df["m"] = short_m(df["model"])
     rows = []
     for (m, sh), g in df.groupby(["m", "shift_px"]):
