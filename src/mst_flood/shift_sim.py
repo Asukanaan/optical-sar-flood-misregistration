@@ -1,4 +1,4 @@
-"""Spatial co-registration shift and cloud-occlusion simulators with balanced opposite direction pairs."""
+"""Simulate optical displacements with balanced opposite direction pairs and optical validity masking."""
 
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ def get_direction_vectors(
 
 
 def get_multidir_shift(mag_px: float, tile_idx: int) -> tuple[float, float]:
-    """Legacy deterministic single-direction helper for tile_idx."""
+    """Deterministic single-direction helper for a tile index (not used in reported multi-direction runs)."""
     if mag_px == 0.0:
         return 0.0, 0.0
     ang = math.radians(OPPOSITE_DIRECTION_PAIRS_DEG[tile_idx % len(OPPOSITE_DIRECTION_PAIRS_DEG)])

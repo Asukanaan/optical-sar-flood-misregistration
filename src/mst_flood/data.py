@@ -288,7 +288,7 @@ def pack_normalized_tile(
 
 
 class FloodPatchDataset(Dataset):
-    """Extracts 256x256 training chips with bounded LRU tile caching (safe RAM for Colab)."""
+    """Extracts 256x256 training chips with bounded-memory LRU tile caching."""
 
     def __init__(
         self,

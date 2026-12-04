@@ -203,7 +203,7 @@ class GatedNoAlignUNet(DualStreamFloodNet):
 
 
 class ResNet34UNet(nn.Module):
-    """Heavyweight ResNet-34 encoder baseline for Colab Pro benchmarking."""
+    """Early-fusion U-Net with a ResNet-34 encoder (M6)."""
 
     def __init__(self, sar_ch: int = 2, opt_ch: int = 6, dem_ch: int = 0, num_classes: int = 3) -> None:
         super().__init__()

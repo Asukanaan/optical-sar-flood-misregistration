@@ -89,7 +89,7 @@ def build_clean_manifest(root: Path, seed: int = 2026, buffer_deg: float = 0.01)
     meta_dir = root / "data" / "geoid_meta"
     main_df, held_df, _ = ensure_metadata(meta_dir)
 
-    # Load historically exposed pilot EMSR list; if absent in a cold-start rebuild,
+    # Load preliminary-development activation exclusion list; if absent in a fresh rebuild,
     # derive it deterministically via the same build_event_splits(..., seed=42) helper
     # used by `python scripts/fetch_metadata_and_subset.py --metadata-only`.
     old_pilot_emsrs: set[str] = set()
@@ -104,7 +104,7 @@ def build_clean_manifest(root: Path, seed: int = 2026, buffer_deg: float = 0.01)
     main_df = add_canonical_keys(main_df)
     held_df = add_canonical_keys(held_df)
 
-    # Preserve exact 8 gateway dev EMSRs and 12 gateway train EMSRs already used locally
+    # Preserve preliminary development and training activations excluded from held-out tests
     dev_seed_emsrs = {
         "EMSR151", "EMSR165", "EMSR166", "EMSR228", "EMSR261", "EMSR265",
         "EMSR292", "EMSR293", "EMSR333", "EMSR411", "EMSR429", "EMSR460",
@@ -295,7 +295,7 @@ def build_clean_manifest(root: Path, seed: int = 2026, buffer_deg: float = 0.01)
                 oy = (bmaxy[ia][:, None] >= bminy[ib][None, :]) & (bminy[ia][:, None] <= bmaxy[ib][None, :])
                 assert not np.any(ox & oy), f"Spatial buffered overlap {ra} vs {rb}"
 
-    # Guarantee final test sets are 100% blind to ALL historically exposed EMSRs
+    # Ensure held-out test splits exclude all activations inspected during preliminary development
     for blind_role in ("final_test_spatial", "final_test_temporal_2026"):
         assert role_sets[blind_role]["emsr"].isdisjoint(all_exposed_emsrs), f"{blind_role} leaked exposed EMSRs!"
 
@@ -316,7 +316,7 @@ def build_clean_manifest(root: Path, seed: int = 2026, buffer_deg: float = 0.01)
             "countries": str(r["countries"]),
         }
 
-    # Build Gateway subset (preserve exact cached 24 train + 31 dev tiles)
+    # Build small development subset (24 train + 31 dev tiles)
     gw_train_cids = sorted(
         [c["component_id"] for c in train_comps if not set(c["emsr_ids"]).isdisjoint(gw_train_seed_emsrs)]
     )[:12]

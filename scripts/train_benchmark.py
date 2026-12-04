@@ -1,4 +1,4 @@
-"""Colab Pro Account 1 runner: JARS multi-seed training with shared 2x2 init & zero conformal code."""
+"""Multi-seed training for the seven flood segmentation configurations (shared initialization within each 2x2 factorial seed)."""
 
 from __future__ import annotations
 
@@ -305,7 +305,7 @@ def main() -> None:
         del packed_tiles
         gc.collect()
 
-    print(f"Finished Account 1 JARS training -> {args.out_dir}")
+    print(f"Benchmark training finished -> {args.out_dir}")
 
 
 if __name__ == "__main__":

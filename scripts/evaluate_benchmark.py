@@ -1,4 +1,4 @@
-"""JARS evaluator: Runs all mechanism modes (incl. M1 same-weight conditions), balanced opposite dirs, & strict Sen1Floods11 appendix."""
+"""Evaluate flood segmentation models under imposed optical displacements on GEOID-Flood and Sen1Floods11."""
 
 from __future__ import annotations
 
@@ -36,7 +36,7 @@ from mst_flood.sen1 import (  # noqa: E402
     sen1_triplets, water_scores,
 )
 from mst_flood.shift_sim import get_direction_vectors  # noqa: E402
-from run_colab_account1_benchmark import (  # noqa: E402
+from train_benchmark import (  # noqa: E402
     COLAB_LAYERS,
     MODEL_REGISTRY,
     build_model,
@@ -70,7 +70,7 @@ def _evaluation_signature(args, normalizers: dict[str, ChannelNormalizer], devic
     digest = hashlib.sha256(json.dumps(settings, sort_keys=True).encode("utf-8"))
     paths = [
         Path(__file__),
-        ROOT / "scripts" / "run_colab_account1_benchmark.py",
+        ROOT / "scripts" / "train_benchmark.py",
         *(ROOT / "src" / "mst_flood" / name for name in ("models.py", "alignment.py", "data.py", "shift_sim.py")),
     ]
     if sen1:
@@ -262,14 +262,14 @@ def main() -> None:
     parser.add_argument(
         "--eval-split",
         choices=["gateway_dev", "dev", "final_test_spatial", "final_test_temporal_2026"],
-        default="gateway_dev",
+        required=True,
     )
     parser.add_argument("--expected-models", nargs="+", default=list(MODEL_REGISTRY.keys()))
     parser.add_argument("--expected-seeds", nargs="+", type=int, default=[42, 1042, 2042])
     parser.add_argument("--shifts", nargs="+", type=float, default=[0.0, 3.0, 6.0])
     parser.add_argument("--max-tiles-per-comp", type=int, default=4)
     parser.add_argument("--sen1-tar", type=Path, default=None)
-    parser.add_argument("--sen1-only", action="store_true", help="Run only Sen1Floods11 appendix without re-running GEOID split")
+    parser.add_argument("--sen1-only", action="store_true", help="Run only the external Sen1Floods11 total-water evaluation without re-running GEOID-Flood")
     parser.add_argument("--skip-download", action="store_true")
     parser.add_argument("--artifact-root", type=Path, help="Output parent for split artifacts; weights stay in --out-dir")
     parser.add_argument("--device", choices=("cpu", "auto"), default="auto")

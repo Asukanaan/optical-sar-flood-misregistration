@@ -1,13 +1,13 @@
-"""Compute complete paired v2 statistical audit and tables for the SPIE JARS manuscript.
+"""Recompute paired statistics, confidence intervals, and manuscript tables from archived evaluation CSVs.
 
-Reads only the clean v2 CSV artifacts under:
+Reads the archived evaluation tables under:
   results/full_benchmark/paper_artifacts/final_test_spatial/
   results/full_benchmark/paper_artifacts/final_test_temporal_2026/
-plus configs/clean_manifest.json and checkpoint parameter counts.
+plus configs/clean_manifest.json and model parameter counts.
 
 Produces:
-  results/full_benchmark/v2_final_stats.json
-  results/full_benchmark/v2_final_stats.md
+  results/full_benchmark/final_stats.json
+  results/full_benchmark/final_stats.md
 """
 from __future__ import annotations
 
@@ -27,8 +27,8 @@ from scipy import stats
 ROOT = Path(__file__).resolve().parents[1]
 ART_ROOT = ROOT / "results" / "full_benchmark" / "paper_artifacts"
 CKPT_DIR = ROOT / "results" / "full_benchmark" / "checkpoints"
-OUT_JSON = ROOT / "results" / "full_benchmark" / "v2_final_stats.json"
-OUT_MD = ROOT / "results" / "full_benchmark" / "v2_final_stats.md"
+OUT_JSON = ROOT / "results" / "full_benchmark" / "final_stats.json"
+OUT_MD = ROOT / "results" / "full_benchmark" / "final_stats.md"
 
 MODELS = [
     "M0_PostSAROnly",
@@ -784,7 +784,7 @@ def analyze_manifest_and_params() -> dict[str, Any]:
         sys.path.insert(0, str(ROOT / "src"))
     if str(ROOT / "scripts") not in sys.path:
         sys.path.insert(0, str(ROOT / "scripts"))
-    from run_colab_account1_benchmark import build_model  # noqa: E402
+    from train_benchmark import build_model  # noqa: E402
 
     for m in MODELS:
         ckpt_p = CKPT_DIR / f"{m}_seed42.pt"
@@ -834,8 +834,8 @@ def write_markdown(res: dict[str, Any]) -> str:
     tp = res["temporal_2026"]
     sen = res["sen1floods11"]
     mf = res["manifest"]
-    lines = ["# Clean v2 Final Statistical Verification Summary", ""]
-    lines.append("## 1. Reconciliation & Audit Invariants")
+    lines = ["# Final Statistical Verification Summary", ""]
+    lines.append("## 1. Aggregation and Reconciliation Checks")
     for name, blk in [("Spatial (20 comp)", sp), ("Temporal 2026 (4 comp)", tp)]:
         lines.append(f"### {name}")
         lines.append(f"- Checks: `{json.dumps(blk['checks'])}`")
@@ -895,7 +895,7 @@ def write_markdown(res: dict[str, Any]) -> str:
     lines.append(df_to_md(pd.DataFrame(sp["top_canceling_snapshots"]), ".4f"))
     lines.append("")
 
-    lines.append("## 7. Pure-2026 Temporal Holdout (4 components, 4 EMSRs, 7 snapshots, 16 tiles)")
+    lines.append("## 7. February-April 2026 Temporal Holdout (4 components, 4 EMSRs, 7 snapshots, 16 tiles)")
     tcm = pd.DataFrame(tp["component_means"])
     lines.append(df_to_md(tcm[tcm["shift_px"].isin([0.0, 6.0])][["m", "align_mode", "shift_px", FP, PB, IO, BF, G, N]], ".4f"))
     lines.append("")
@@ -906,7 +906,7 @@ def write_markdown(res: dict[str, Any]) -> str:
     lines.append(df_to_md(tsh[(tsh["shift_px"] == 6.0) & (tsh["align_mode"].isin([OFF, "model_default"]))][["m", "pooled_share_pct", "pooled_support_pct", "enrichment_ratio", "comp_excess_mean_pp", "comp_excess_pos"]], ".3f"))
     lines.append("")
 
-    lines.append("## 8. External Sen1Floods11 Total-Water Appendix (88 valid tiles, WGS84)")
+    lines.append("## 8. External Sen1Floods11 Total-Water Evaluation (88 valid tiles, WGS84)")
     lines.append(df_to_md(pd.DataFrame(sen["summary"]), ".4f"))
     lines.append("")
     lines.append(df_to_md(pd.DataFrame(sen["deltas_6vs0"]), ".4f"))

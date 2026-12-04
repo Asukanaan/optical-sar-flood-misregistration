@@ -1,4 +1,4 @@
-"""Build strictly event-disjoint GEOID-Flood v1.1 splits and download byte-range pilot tiles."""
+"""Fetch GEOID-Flood v1.1 catalog metadata and build deterministic preliminary-subset exclusions."""
 
 from __future__ import annotations
 
@@ -85,7 +85,7 @@ def build_event_splits(main_df: pd.DataFrame, held_df: pd.DataFrame, seed: int =
     rng = np.random.default_rng(seed)
     perm_main = [eligible_main_events[i] for i in rng.permutation(len(eligible_main_events))]
 
-    # Full Colab split (strictly disjoint EMSR IDs)
+    # Event-disjoint partition used to reconstruct preliminary-development exclusions
     train_events = sorted(perm_main[:60])
     val_events = sorted(perm_main[60:75])
     cal_events = sorted(perm_main[75:90])
@@ -97,7 +97,7 @@ def build_event_splits(main_df: pd.DataFrame, held_df: pd.DataFrame, seed: int =
     assert set(val_events).isdisjoint(cal_events)
     assert (set(train_events) | set(val_events) | set(cal_events)).isdisjoint(all_heldout_events)
 
-    # Local RTX 3050 Ti pilot: 10 train + 4 cal + 4 heldout events, 2 cleanest tiles each = 36 tiles
+    # Small exploratory subset (10 train + 4 calibration + 4 held-out events, 2 tiles each)
     def pick_tiles(df: pd.DataFrame, events: list[str], n_per_event: int = 2) -> list[dict]:
         rows = []
         for eid in events:

@@ -16,7 +16,7 @@ from rasterio.transform import Affine, from_origin
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "src"), str(ROOT / "scripts")]
 
-import run_colab_account2_stress_transfer as runner
+import evaluate_benchmark as runner
 from mst_flood.alignment import PhaseCorrAlign, build_alignment_cues
 from mst_flood.data import ChannelNormalizer, pack_normalized_tile
 from mst_flood.metrics import compute_mechanism_metrics, prepare_mechanism_reference
@@ -154,7 +154,7 @@ def test_sen1_only_resume_and_denominators(tmp_path, monkeypatch):
     for mod in [m0, m1]:
         torch.save(dict(model=mod, seed=42, state_dict={}), checkpoints / f"{mod}_seed42.pt")
     (out / "normalizer_s2_s1post.json").write_text(json.dumps(normalizer().to_dict()))
-    arts = tmp_path / "audited" / "final_test_spatial"
+    arts = tmp_path / "eval_out" / "final_test_spatial"
     arts.mkdir(parents=True)
     historical = arts / "mechanism_per_tile_dir.csv"
     historical.write_bytes(b"historical GEOID rows\n")
@@ -373,7 +373,7 @@ def test_temporal_2026_pure_date_filter_and_60m_guard_float_rounding():
 
 
 def test_analyze_sen1_rejects_corrupted_denominators_and_scores(tmp_path):
-    import run_v2_final_stats as stats_mod
+    import compute_final_stats as stats_mod
 
     src = ROOT / "results" / "full_benchmark" / "paper_artifacts" / "final_test_spatial" / "sen1floods11_total_water_appendix.csv"
     base = pd.read_csv(src)

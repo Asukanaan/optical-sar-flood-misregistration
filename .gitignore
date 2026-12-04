@@ -5,6 +5,8 @@ __pycache__/
 .cache/
 data/
 results/full_benchmark/checkpoints/
+results/full_benchmark/final_stats.json
+results/full_benchmark/final_stats.md
 results/full_benchmark/v2_final_stats.json
 results/full_benchmark/v2_final_stats.md
 paper/

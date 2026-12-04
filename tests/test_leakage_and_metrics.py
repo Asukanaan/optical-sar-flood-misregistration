@@ -115,11 +115,11 @@ def test_phase_corr_recovers_synthetic_shift(dx: float, dy: float) -> None:
         assert mse_after < 0.1 * mse_before
 
 
-def test_common_mask_across_modalities_on_real_gateway_if_present() -> None:
+def test_common_mask_across_modalities_on_real_devsubset_if_present() -> None:
     gw_dir = ROOT / "data" / "geoid_gateway"
     manifest = json.loads((ROOT / "configs" / "clean_manifest.json").read_text(encoding="utf-8"))
     if not gw_dir.exists():
-        pytest.skip("Local gateway data directory absent in minimal test environment")
+        pytest.skip("Local development-subset imagery directory absent in minimal test environment")
     tmeta = manifest["gateway"]["dev_tiles"][0]
     t_post = load_geoid_tile(gw_dir, tmeta["tree"], tmeta["tile_key"], use_pre_sar=False)
     t_bitemp = load_geoid_tile(gw_dir, tmeta["tree"], tmeta["tile_key"], use_pre_sar=True)
@@ -308,7 +308,7 @@ def test_sen1floods11_prefix_loader_and_pixel_area(tmp_path: Path) -> None:
     scripts_dir = str(Path(__file__).resolve().parents[1] / "scripts")
     if scripts_dir not in sys.path:
         sys.path.insert(0, scripts_dir)
-    from run_colab_account2_stress_transfer import _load_sen1floods11_test_prefixes, _pixel_area_km2_from_dataset
+    from evaluate_benchmark import _load_sen1floods11_test_prefixes, _pixel_area_km2_from_dataset
 
     # 1) blumenstiel/Sen1Floods11 v1.1 .txt split format
     txt_root = tmp_path / "txt_case"
