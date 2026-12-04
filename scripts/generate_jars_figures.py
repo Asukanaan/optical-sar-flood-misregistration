@@ -843,7 +843,7 @@ def make_fig4_snapshot_cancellation(sp_snap: pd.DataFrame, stats_data: dict) -> 
     ci_hi_s = f"−{abs(ci_hi):.2f}%" if ci_hi < 0 else f"{ci_hi:.2f}%"
     ax2.text(
         0.025,
-        0.54,
+        0.675,
         f"44-acquisition sum:\n"
         f"$\\Delta$Gross = +{tot_dg:.2f} km$^2$\n"
         f"$\\Delta$Net |error| = +{tot_dn:.2f} km$^2$\n"
@@ -853,8 +853,8 @@ def make_fig4_snapshot_cancellation(sp_snap: pd.DataFrame, stats_data: dict) -> 
         transform=ax2.transAxes,
         ha="left",
         va="center",
-        fontsize=7.6,
-        bbox={"boxstyle": "round,pad=0.28", "facecolor": "white", "edgecolor": C_CORAL, "alpha": 0.96},
+        fontsize=7.3,
+        bbox={"boxstyle": "round,pad=0.25", "facecolor": "white", "edgecolor": C_CORAL, "alpha": 0.96},
         zorder=7,
     )
     ax2.set_xlabel(r"$\Delta\mathrm{Gross\ Error} = \Delta(\mathrm{FP} + \mathrm{FN})$ ($\mathrm{km}^2$)")

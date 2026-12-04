@@ -1,6 +1,6 @@
 # Evaluation Release Notes
 
-All tables, statistical tests, and quantitative figures reported in the accompanying manuscript are computed from the archived evaluation CSV tables under `results/full_benchmark/paper_artifacts/` (`final_test_spatial/` and `final_test_temporal_2026/`).
+All statistical tests, paired contrasts, Tables 2–5, and the quantitative summaries in Figs. 2–4 and 6 reported in the accompanying manuscript are computed from the archived evaluation CSV tables under `results/full_benchmark/paper_artifacts/` (`final_test_spatial/` and `final_test_temporal_2026/`). Table 1 pool counts are derived from `configs/clean_manifest.json`, Fig. 1 is a conceptual schematic drawn from code, and reproducing the case-study map (Fig. 5) additionally requires the seed-42 `M1` checkpoint, normalization parameters, and source `EMSR479-2-124` GeoTIFF imagery.
 
 ## Protocol Summary Reflected in the Archived Release
 
