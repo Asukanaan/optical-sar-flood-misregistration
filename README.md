@@ -14,7 +14,7 @@ Official code, fixed split manifest, regression test suite, and archived evaluat
   - `final_test_temporal_2026/`: February–April 2026 out-of-time holdout (4 components, 4 unseen activations `EMSR866`, `EMSR868`, `EMSR870`, `EMSR871`, 7 acquisition groups, 16 tiles).
 - `scripts/`: Training, evaluation, statistical analysis, manifest construction, and figure-generation scripts:
   - `compute_final_stats.py`: Pure-CPU script that checks CSV aggregation consistency (max absolute difference `< 3 × 10^-14`), checks zero paired shift change for SAR-only controls (`M0`, `M5`), validates external `Sen1Floods11` denominators (`90/88`, positive nonempty-union count for every finite IoU), and recomputes all paired 50,000-draw cluster-bootstrap CIs, exact conditional Wilcoxon $p$-values, and Holm-adjusted $q$-values reported in Tables 1–2 and Supplemental Tables S1–S3.
-  - `generate_jars_figures.py` *(legacy filename retained for archive compatibility)*: Generates vector PDFs directly from repository code and archived CSV tables (`fig1`–`fig4` corresponding to manuscript Figures 1–4, and `fig6` corresponding to Supplemental Figure S1). Reproducing Figure 5 (`EMSR479-2-124`, native `520 × 520` raster maps with vector annotations) uses the openly available `EMSR479-2-124` tile from `GEOID-Flood` v1.1 on Hugging Face together with the trained `M1` seed-42 checkpoint and `normalizer_s2_s1post.json` (skipped gracefully when absent).
+  - `generate_rsl_figures.py`: Generates all six *Remote Sensing Letters* figures (`fig1`–`fig5` and `fig6` -> Supplemental Figure S1) into `paper_rsl/figures/` and `paper_rsl/figures_separate/` tuned for 136 mm printed width. Figures 1–4 and Figure S1 render directly from repository code and archived CSVs; reproducing Figure 5 (`EMSR479-2-124`, native `520 × 520` raster maps with vector labels, scale bar, and north arrow) uses the openly available `EMSR479-2-124` tile from `GEOID-Flood` v1.1 on Hugging Face together with `M1_Dual_AlignOFF_JitterOFF_seed42.pt` (7.45 MB) and `normalizer_s2_s1post.json` (511 B) archived in GitHub Release [`v1.0-rsl`](https://github.com/Asukanaan/optical-sar-flood-misregistration/releases/tag/v1.0-rsl) (skipped gracefully when absent). (`generate_jars_figures.py` is retained for archive compatibility.)
   - `train_benchmark.py` and `evaluate_benchmark.py`: Multi-seed training and displacement-evaluation scripts for `GEOID-Flood` v1.1 and external `Sen1Floods11` total-water evaluation.
   - `build_clean_manifest.py` and `fetch_metadata_and_subset.py`: Manifest construction and byte-range SHA-256-verified `GEOID-Flood` v1.1 metadata/tile loader. The small subset-download mode in `fetch_metadata_and_subset.py` is not required to reproduce the paper; pass `--metadata-only` when fetching catalogues directly.
 - `tests/`: 25 pure-CPU regression tests validating zero split leakage, 8-connected boundary-$F_1$ missing-data handling, sub-millimetre 60 m / 30 m distance tolerances, February–April 2026 temporal filtering, `Sen1Floods11` common-valid support and WGS84 ellipsoidal areas, external evaluation denominator/score checks, and phase-correlation edge cases. Without local development-subset imagery, 24 tests pass and 1 fixture-dependent test is skipped.
@@ -51,8 +51,8 @@ pytest -v
 # 2. Check aggregation invariants (< 3e-14) and recompute Tables 1-2 and S1-S3 statistics
 python scripts/compute_final_stats.py
 
-# 3. Generate vector figures from code + archived CSVs (Figures 1-4 and Figure S1)
-python scripts/generate_jars_figures.py
+# 3. Generate all RSL figures from code + archived CSVs (plus Fig. 5 when release assets + tile are placed locally)
+python scripts/generate_rsl_figures.py
 ```
 
 Running `python scripts/compute_final_stats.py` writes `results/full_benchmark/final_stats.json` and `results/full_benchmark/final_stats.md` containing every reported component mean, acquisition sum, paired 95% bootstrap CI, exact Wilcoxon $p$-value, and Holm-adjusted $q$-value.
